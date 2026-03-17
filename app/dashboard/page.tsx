@@ -3,43 +3,40 @@
 
 import { useEffect, useState, useCallback } from 'react'
 import { CoordinatorSession, Submission } from '@/lib/types'
-import { LoginForm } from '@/components/dashboard/LoginForm'
-import { DashStats } from '@/components/dashboard/DashStats'
+import { LoginForm }      from '@/components/dashboard/LoginForm'
+import { DashStats }      from '@/components/dashboard/DashStats'
 import { SubmissionCard } from '@/components/dashboard/SubmissionCard'
-import { useToast } from '@/components/ui/Toast'
+import { ReportsQueue }   from '@/components/dashboard/ReportsQueue'
+import { useToast }       from '@/components/ui/Toast'
 
-type TabType = 'pending' | 'approved' | 'rejected'
+type TabType = 'pending' | 'approved' | 'rejected' | 'reports'
 
 export default function DashboardPage() {
-  const [session, setSession]       = useState<CoordinatorSession | null>(null)
-  const [tab, setTab]               = useState<TabType>('pending')
+  const [session, setSession]         = useState<CoordinatorSession | null>(null)
+  const [tab, setTab]                 = useState<TabType>('pending')
   const [submissions, setSubmissions] = useState<Submission[]>([])
-  const [counts, setCounts]         = useState({ pending: 0, approved: 0, rejected: 0 })
-  const [loading, setLoading]       = useState(false)
-  const { show, ToastContainer }    = useToast()
+  const [counts, setCounts]           = useState({ pending: 0, approved: 0, rejected: 0 })
+  const [loading, setLoading]         = useState(false)
+  const { show, ToastContainer }      = useToast()
 
-  // Restore session from localStorage on mount
+  // Restore session
   useEffect(() => {
     const stored = localStorage.getItem('coord_session')
-    if (stored) {
-      try {
-        const s = JSON.parse(stored) as CoordinatorSession
-        if (new Date(s.expires_at) > new Date()) {
-          setSession(s)
-        } else {
-          localStorage.removeItem('coord_session')
-        }
-      } catch {
-        localStorage.removeItem('coord_session')
-      }
+    if (!stored) return
+    try {
+      const s = JSON.parse(stored) as CoordinatorSession
+      if (new Date(s.expires_at) > new Date()) setSession(s)
+      else localStorage.removeItem('coord_session')
+    } catch {
+      localStorage.removeItem('coord_session')
     }
   }, [])
 
   const fetchQueue = useCallback(async (status: TabType) => {
-    if (!session) return
+    if (!session || status === 'reports') return
     setLoading(true)
     try {
-      const res = await fetch(`/api/coordinator/queue?status=${status}`, {
+      const res  = await fetch(`/api/coordinator/queue?status=${status}`, {
         headers: { 'x-coordinator-token': session.token },
       })
       const json = await res.json()
@@ -57,8 +54,8 @@ export default function DashboardPage() {
 
   const fetchAllCounts = useCallback(async () => {
     if (!session) return
-    const statuses: TabType[] = ['pending', 'approved', 'rejected']
-    const results = await Promise.all(
+    const statuses = ['pending', 'approved', 'rejected'] as const
+    const results  = await Promise.all(
       statuses.map(s =>
         fetch(`/api/coordinator/queue?status=${s}`, {
           headers: { 'x-coordinator-token': session.token },
@@ -79,9 +76,7 @@ export default function DashboardPage() {
     }
   }, [session, tab])
 
-  function handleLogin(s: CoordinatorSession) {
-    setSession(s)
-  }
+  function handleLogin(s: CoordinatorSession) { setSession(s) }
 
   function handleLogout() {
     localStorage.removeItem('coord_session')
@@ -96,8 +91,9 @@ export default function DashboardPage() {
 
   const TABS: { key: TabType; label: string }[] = [
     { key: 'pending',  label: '⏳ Pending'  },
-    { key: 'approved', label: '✓ Approved' },
-    { key: 'rejected', label: '✕ Rejected' },
+    { key: 'approved', label: '✓ Approved'  },
+    { key: 'rejected', label: '✕ Rejected'  },
+    { key: 'reports',  label: '⚑ Reports'   },
   ]
 
   if (!session) {
@@ -119,7 +115,8 @@ export default function DashboardPage() {
             {session.is_admin ? 'Admin Dashboard' : `${session.area} Dashboard`}
           </h1>
           <p className="text-sm text-gray-400 mt-1">
-            Logged in as <strong className="text-gray-600">{session.coordinator_name}</strong>
+            Logged in as{' '}
+            <strong className="text-gray-600">{session.coordinator_name}</strong>
             {session.is_admin ? ' · Viewing all areas' : ` · Viewing: ${session.area}`}
           </p>
         </div>
@@ -139,10 +136,10 @@ export default function DashboardPage() {
         isAdmin={session.is_admin}
         token={session.token}
         onToast={show}
-      /> 
+      />
 
       {/* Tabs */}
-      <div className="flex gap-2 mb-6">
+      <div className="flex gap-2 mb-6 flex-wrap">
         {TABS.map(t => (
           <button
             key={t.key}
@@ -154,12 +151,19 @@ export default function DashboardPage() {
             }`}
           >
             {t.label}
+            {t.key === 'pending' && counts.pending > 0 && (
+              <span className="ml-1.5 bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                {counts.pending}
+              </span>
+            )}
           </button>
         ))}
       </div>
 
-      {/* Queue */}
-      {loading ? (
+      {/* Content */}
+      {tab === 'reports' ? (
+        <ReportsQueue token={session.token} onToast={show} />
+      ) : loading ? (
         <div className="space-y-4">
           {[1, 2, 3].map(i => (
             <div key={i} className="bg-white rounded-2xl h-40 animate-pulse border border-gray-100" />
@@ -170,7 +174,9 @@ export default function DashboardPage() {
           <div className="text-4xl mb-3">
             {tab === 'pending' ? '🎉' : tab === 'approved' ? '📋' : '🗂️'}
           </div>
-          <p>No {tab} submissions{tab === 'pending' ? ' — all clear!' : '.'}</p>
+          <p>
+            No {tab} submissions{tab === 'pending' ? ' — all clear!' : '.'}
+          </p>
         </div>
       ) : (
         submissions.map(sub => (

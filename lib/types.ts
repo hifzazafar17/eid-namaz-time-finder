@@ -87,3 +87,36 @@ export function fmt12(time: string): string {
   const h12 = h % 12 || 12
   return `${h12}:${String(m).padStart(2, '0')} ${ampm}`
 }
+
+// ── Area coordinates (approximate centre of each area) ──
+export const AREA_COORDS: Record<string, { lat: number; lng: number }> = {
+  'DHA':              { lat: 24.8138, lng: 67.0300 },
+  'Clifton':          { lat: 24.8115, lng: 67.0254 },
+  'PECHS':            { lat: 24.8715, lng: 67.0628 },
+  'Gulshan-e-Iqbal':  { lat: 24.9269, lng: 67.1114 },
+  'Gulistan-e-Johar': { lat: 24.9209, lng: 67.1326 },
+  'North Karachi':    { lat: 24.9781, lng: 67.0650 },
+  'Korangi':          { lat: 24.8355, lng: 67.1342 },
+  'Malir':            { lat: 24.8933, lng: 67.1936 },
+  'Landhi':           { lat: 24.8626, lng: 67.1629 },
+  'Orangi':           { lat: 24.9418, lng: 66.9936 },
+  'Keamari':          { lat: 24.8118, lng: 66.9780 },
+  'Saddar':           { lat: 24.8607, lng: 67.0104 },
+  'Lyari':            { lat: 24.8530, lng: 66.9906 },
+}
+
+// Haversine distance formula
+export function distanceKm(
+  lat1: number, lng1: number,
+  lat2: number, lng2: number
+): number {
+  const R    = 6371
+  const dLat = (lat2 - lat1) * Math.PI / 180
+  const dLng = (lng2 - lng1) * Math.PI / 180
+  const a    =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(lat1 * Math.PI / 180) *
+    Math.cos(lat2 * Math.PI / 180) *
+    Math.sin(dLng / 2) ** 2
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+}

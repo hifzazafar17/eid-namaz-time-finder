@@ -3,8 +3,9 @@
 
 import { useState } from 'react'
 import { MapPin, Flag, Share2 } from 'lucide-react'
-import { Submission, VenueType, VENUE_LABELS, VENUE_ICONS, JAMAAT_LABELS, fmt12 } from '@/lib/types'
+import { Submission, VenueType, VENUE_ICONS, fmt12 } from '@/lib/types'
 import { useToast } from './ui/Toast'
+import { useLang } from '@/lib/LanguageContext'
 
 const CAP_STYLES: Record<VenueType, string> = {
   small:  'bg-blue-50 text-blue-700 border border-blue-200',
@@ -13,44 +14,54 @@ const CAP_STYLES: Record<VenueType, string> = {
 }
 
 interface Props {
-  listing: Submission
-  index: number
+  listing:        Submission
+  index:          number
+  distanceLabel?: string | null
 }
 
-export function ListingCard({ listing, index }: Props) {
+export function ListingCard({ listing, index, distanceLabel }: Props) {
   const { show, ToastContainer } = useToast()
-  const [showReport, setShowReport] = useState(false)
-  const [reportType, setReportType] = useState('Prayer time is incorrect')
-  const [reportDetail, setReportDetail] = useState('')
+  const { tr }                   = useLang()
+  const [showReport, setShowReport]       = useState(false)
+  const [reportType, setReportType]       = useState<string>(tr.report_types[0])
+  const [reportDetail, setReportDetail]   = useState('')
   const [reportContact, setReportContact] = useState('')
-  const [submitting, setSubmitting] = useState(false)
+  const [submitting, setSubmitting]       = useState(false)
 
-  // ── WhatsApp share ──
+  const venueLabel: Record<VenueType, string> = {
+    small:  tr.card_venue_small,
+    large:  tr.card_venue_large,
+    eidgah: tr.card_venue_eidgah,
+  }
+
   function shareOnWhatsApp() {
     const timingsList = listing.timings
-      .map((t, i) => `${JAMAAT_LABELS[i]} Jamaat: ${fmt12(t)}`)
+      .map((t, i) => `${tr.card_jamaat[i] || ''}: ${fmt12(t)}`)
       .join('\n')
 
     const text = [
       `🕌 *${listing.mosque_name}*`,
       `📍 ${listing.area} — ${listing.address}`,
       ``,
-      `⏰ *Prayer Timings:*`,
+      `⏰ *${tr.field_timings}:*`,
       timingsList,
       ``,
-      `✅ Verified on EidFinder`,
+      `✅ ${tr.wa_verified}`,
       `🔗 ${window.location.origin}`,
     ].join('\n')
 
-    const url = `https://wa.me/?text=${encodeURIComponent(text)}`
-    window.open(url, '_blank', 'noopener,noreferrer')
+    window.open(
+      `https://wa.me/?text=${encodeURIComponent(text)}`,
+      '_blank',
+      'noopener,noreferrer'
+    )
   }
 
   async function submitReport() {
     setSubmitting(true)
     try {
       await fetch('/api/reports', {
-        method: 'POST',
+        method:  'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           submission_id:    listing.id,
@@ -59,12 +70,12 @@ export function ListingCard({ listing, index }: Props) {
           reporter_contact: reportContact,
         }),
       })
-      show('⚑ Report submitted. We\'ll review it.')
+      show(tr.report_toast)
       setShowReport(false)
       setReportDetail('')
       setReportContact('')
     } catch {
-      show('Failed to submit report.', 'error')
+      show(tr.report_fail, 'error')
     } finally {
       setSubmitting(false)
     }
@@ -86,22 +97,37 @@ export function ListingCard({ listing, index }: Props) {
             {listing.mosque_name}
           </h3>
           <span className="flex-shrink-0 flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-green-100 text-green-700 border border-green-200/60">
-            ✓ Verified
+            ✓ {tr.card_verified}
           </span>
         </div>
 
-        {/* Area */}
-        <p className="flex items-center gap-1.5 text-xs text-gray-500 mb-4">
-          <span className="w-1.5 h-1.5 rounded-full bg-gold inline-block flex-shrink-0" />
-          {listing.area} · {listing.address}
-        </p>
+        {/* Area + distance badge */}
+        <div className="flex items-center justify-between mb-4 gap-2">
+          <p className="flex items-center gap-1.5 text-xs text-gray-500 flex-1 min-w-0">
+            <span className="w-1.5 h-1.5 rounded-full bg-gold inline-block flex-shrink-0" />
+            <span className="truncate">
+              {(tr.area_names as Record<string, string>)[listing.area] || listing.area}
+              {' · '}
+              {listing.address}
+            </span>
+          </p>
+          {distanceLabel && (
+            <span className="flex-shrink-0 flex items-center gap-1 text-[11px] text-green-700 bg-green-50 border border-green-200 px-2 py-0.5 rounded-full ltr-force whitespace-nowrap">
+              📍 {distanceLabel}
+            </span>
+          )}
+        </div>
 
         {/* Timing chips */}
         <div className="flex flex-wrap gap-2 mb-4">
           {listing.timings.map((t, i) => (
             <div key={i} className="bg-gold-pale border border-yellow-200 rounded-xl px-3 py-2 text-center">
-              <span className="font-serif text-xl text-green-800 block leading-none">{fmt12(t)}</span>
-              <span className="text-[10px] text-gray-500 block mt-0.5">{JAMAAT_LABELS[i]} Jamaat</span>
+              <span className="font-serif text-xl text-green-800 block leading-none ltr-force">
+                {fmt12(t)}
+              </span>
+              <span className="text-[10px] text-gray-500 block mt-0.5">
+                {tr.card_jamaat[i]}
+              </span>
             </div>
           ))}
         </div>
@@ -109,10 +135,12 @@ export function ListingCard({ listing, index }: Props) {
         {/* Capacity + verifier */}
         <div className="flex items-center justify-between mb-3">
           <span className={`flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-lg ${CAP_STYLES[listing.venue_type]}`}>
-            {VENUE_ICONS[listing.venue_type]} {VENUE_LABELS[listing.venue_type]}
+            {VENUE_ICONS[listing.venue_type]} {venueLabel[listing.venue_type]}
           </span>
           {listing.verifier_name && (
-            <span className="text-[11px] text-gray-400">by {listing.verifier_name}</span>
+            <span className="text-[11px] text-gray-400">
+              {tr.card_by} {listing.verifier_name}
+            </span>
           )}
         </div>
 
@@ -120,32 +148,33 @@ export function ListingCard({ listing, index }: Props) {
           <p className="text-xs text-gray-500 italic mb-3">ℹ️ {listing.notes}</p>
         )}
 
-        {/* Footer — 3 actions */}
+        {/* Action buttons */}
         <div className="flex gap-2 pt-3 border-t border-gray-100">
           {listing.maps_url ? (
-            <a href={listing.maps_url} target="_blank" rel="noopener noreferrer"
-              className="flex-1 flex items-center justify-center gap-1.5 bg-green-700 text-white text-sm font-medium py-2 px-3 rounded-lg hover:bg-green-800 transition-colors">
-              <MapPin size={14} /> Directions
+            <a
+              href={listing.maps_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex-1 flex items-center justify-center gap-1.5 bg-green-700 text-white text-sm font-medium py-2 px-3 rounded-lg hover:bg-green-800 transition-colors"
+            >
+              <MapPin size={14} /> {tr.card_directions}
             </a>
           ) : (
             <span className="flex-1 flex items-center justify-center gap-1.5 bg-gray-200 text-gray-400 text-sm font-medium py-2 px-3 rounded-lg cursor-default">
-              <MapPin size={14} /> No Map
+              <MapPin size={14} /> {tr.card_no_map}
             </span>
           )}
-
-          {/* WhatsApp share */}
           <button
             onClick={shareOnWhatsApp}
             className="flex items-center gap-1.5 bg-[#25D366] text-white text-sm font-medium py-2 px-3 rounded-lg hover:bg-[#1ebe5d] transition-colors"
-            title="Share on WhatsApp"
           >
             <Share2 size={14} />
-            <span className="hidden sm:inline">Share</span>
+            <span className="hidden sm:inline">{tr.card_share}</span>
           </button>
-
-          <button onClick={() => setShowReport(!showReport)}
+          <button
+            onClick={() => setShowReport(!showReport)}
             className="flex items-center gap-1.5 border border-red-200 text-red-600 text-xs py-2 px-3 rounded-lg hover:bg-red-50 transition-colors"
-            title="Report incorrect info">
+          >
             <Flag size={13} />
           </button>
         </div>
@@ -153,29 +182,41 @@ export function ListingCard({ listing, index }: Props) {
         {/* Inline report form */}
         {showReport && (
           <div className="mt-3 pt-3 border-t border-gray-100 space-y-2.5">
-            <p className="text-xs font-semibold text-gray-700">Report an issue</p>
-            <select value={reportType} onChange={e => setReportType(e.target.value)}
-              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-green-700">
-              <option>Prayer time is incorrect</option>
-              <option>Mosque not holding Eid prayer</option>
-              <option>Address is wrong</option>
-              <option>Duplicate listing</option>
-              <option>Other</option>
+            <p className="text-xs font-semibold text-gray-700">{tr.report_title}</p>
+            <select
+              value={reportType}
+              onChange={e => setReportType(e.target.value)}
+              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-green-700"
+            >
+              {tr.report_types.map(opt => <option key={opt}>{opt}</option>)}
             </select>
-            <input type="text" placeholder="Correct information (optional)" value={reportDetail}
+            <input
+              type="text"
+              placeholder={tr.report_correct}
+              value={reportDetail}
               onChange={e => setReportDetail(e.target.value)}
-              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-green-700" />
-            <input type="text" placeholder="Your contact (optional)" value={reportContact}
+              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-green-700"
+            />
+            <input
+              type="text"
+              placeholder={tr.report_contact}
+              value={reportContact}
               onChange={e => setReportContact(e.target.value)}
-              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-green-700" />
+              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-green-700"
+            />
             <div className="flex gap-2">
-              <button onClick={submitReport} disabled={submitting}
-                className="flex-1 bg-red-600 text-white text-sm font-medium py-2 rounded-lg hover:bg-red-700 disabled:opacity-50 transition-colors">
-                {submitting ? 'Submitting…' : 'Submit Report'}
+              <button
+                onClick={submitReport}
+                disabled={submitting}
+                className="flex-1 bg-red-600 text-white text-sm font-medium py-2 rounded-lg hover:bg-red-700 disabled:opacity-50 transition-colors"
+              >
+                {submitting ? tr.report_submitting : tr.report_submit}
               </button>
-              <button onClick={() => setShowReport(false)}
-                className="px-4 py-2 border border-gray-200 rounded-lg text-sm text-gray-500 hover:bg-gray-50">
-                Cancel
+              <button
+                onClick={() => setShowReport(false)}
+                className="px-4 py-2 border border-gray-200 rounded-lg text-sm text-gray-500 hover:bg-gray-50"
+              >
+                {tr.report_cancel}
               </button>
             </div>
           </div>

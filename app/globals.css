@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Outfit:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Outfit:wght@300;400;500;600;700&family=Noto+Nastaliq+Urdu:wght@400;600;700&display=swap');
 @import "tailwindcss";
 
 @theme {
@@ -16,12 +16,41 @@
 
   --font-sans:  'Outfit', sans-serif;
   --font-serif: 'Amiri', serif;
+  --font-urdu:  'Noto Nastaliq Urdu', 'Amiri', serif;
 }
 
 body {
   background-color: #faf8f3;
   color: #111827;
   font-family: 'Outfit', sans-serif;
+}
+
+/* Urdu mode — apply Nastaliq to all text */
+.font-urdu,
+.font-urdu * {
+  font-family: 'Noto Nastaliq Urdu', 'Amiri', serif !important;
+  line-height: 2 !important;
+  letter-spacing: 0 !important;
+}
+
+/* Urdu headings */
+.font-urdu h1,
+.font-urdu h2,
+.font-urdu h3 {
+  font-family: 'Noto Nastaliq Urdu', serif !important;
+  line-height: 2.2 !important;
+}
+
+/* Keep numbers readable in both languages */
+.font-urdu .font-mono {
+  font-family: 'Outfit', monospace !important;
+}
+
+/* RTL time chips — keep LTR for times */
+[dir="rtl"] .t-time,
+[dir="rtl"] .ltr-force {
+  direction: ltr;
+  unicode-bidi: embed;
 }
 
 .geo-bg {

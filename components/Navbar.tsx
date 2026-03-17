@@ -3,24 +3,54 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Menu, X } from 'lucide-react'
+import { useLang }    from '@/lib/LanguageContext'
+import { LangToggle } from './ui/LangToggle'
 
 export function Navbar() {
-  const path = usePathname()
-  const [open, setOpen] = useState(false)
+  const path                            = usePathname()
+  const [open, setOpen]                 = useState(false)
+  const { tr }                          = useLang()
+  const [pendingCount, setPendingCount] = useState(0)
+
+  useEffect(() => {
+    function fetchPending() {
+      const stored = localStorage.getItem('coord_session')
+      if (!stored) return
+      try {
+        const session = JSON.parse(stored)
+        if (new Date(session.expires_at) <= new Date()) return
+        fetch('/api/coordinator/pending-count', {
+          headers: { 'x-coordinator-token': session.token },
+        })
+          .then(r => r.json())
+          .then(d => setPendingCount(d.count || 0))
+          .catch(() => {})
+      } catch {}
+    }
+
+    fetchPending()
+    const interval = setInterval(fetchPending, 60_000)
+    return () => clearInterval(interval)
+  }, [])
 
   const links = [
-    { href: '/',          label: '🕌 Listings',      style: 'ghost'   },
-    { href: '/submit',    label: '+ Submit',          style: 'primary' },
-    { href: '/dashboard', label: '🔒 Coordinators',  style: 'coord'   },
+    { href: '/',          label: `🕌 ${tr.nav_listings}`,     style: 'ghost',   badge: 0            },
+    { href: '/submit',    label: tr.nav_submit,                style: 'primary', badge: 0            },
+    { href: '/dashboard', label: `🔒 ${tr.nav_coordinators}`, style: 'coord',   badge: pendingCount },
   ]
 
   return (
     <>
       <nav className="sticky top-0 z-40 h-[60px] bg-green-800 flex items-center justify-between px-4 md:px-6 shadow-lg">
+
         {/* Brand */}
-        <Link href="/" className="flex items-center gap-2.5 no-underline" onClick={() => setOpen(false)}>
+        <Link
+          href="/"
+          className="flex items-center gap-2.5 no-underline"
+          onClick={() => setOpen(false)}
+        >
           <div className="w-9 h-9 rounded-full bg-gold flex items-center justify-center font-serif text-green-800 font-bold text-lg flex-shrink-0">
             ع
           </div>
@@ -31,21 +61,39 @@ export function Navbar() {
 
         {/* Desktop links */}
         <div className="hidden md:flex items-center gap-2">
+          <LangToggle />
           {links.map(l => (
-            <Link key={l.href} href={l.href} className={navLinkCls(l.style, path === l.href)}>
+            <Link
+              key={l.href}
+              href={l.href}
+              className={`relative ${navLinkCls(l.style, path === l.href)}`}
+            >
               {l.label}
+              {l.badge > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 bg-red-500 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center leading-none">
+                  {l.badge > 9 ? '9+' : l.badge}
+                </span>
+              )}
             </Link>
           ))}
         </div>
 
-        {/* Mobile hamburger */}
-        <button
-          className="md:hidden text-white p-1.5 rounded-lg hover:bg-white/10 transition-colors"
-          onClick={() => setOpen(!open)}
-          aria-label="Toggle menu"
-        >
-          {open ? <X size={22} /> : <Menu size={22} />}
-        </button>
+        {/* Mobile */}
+        <div className="md:hidden flex items-center gap-2">
+          <LangToggle />
+          <button
+            className="text-white p-1.5 rounded-lg hover:bg-white/10 transition-colors relative"
+            onClick={() => setOpen(!open)}
+            aria-label="Toggle menu"
+          >
+            {open ? <X size={22} /> : <Menu size={22} />}
+            {pendingCount > 0 && !open && (
+              <span className="absolute -top-0.5 -right-0.5 bg-red-500 w-3.5 h-3.5 rounded-full flex items-center justify-center text-[9px] text-white font-bold">
+                {pendingCount > 9 ? '9+' : pendingCount}
+              </span>
+            )}
+          </button>
+        </div>
       </nav>
 
       {/* Mobile drawer */}
@@ -57,9 +105,14 @@ export function Navbar() {
                 key={l.href}
                 href={l.href}
                 onClick={() => setOpen(false)}
-                className={`${navLinkCls(l.style, path === l.href)} text-center py-3 text-base`}
+                className={`relative ${navLinkCls(l.style, path === l.href)} text-center py-3 text-base`}
               >
                 {l.label}
+                {l.badge > 0 && (
+                  <span className="ml-2 bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                    {l.badge}
+                  </span>
+                )}
               </Link>
             ))}
           </div>
