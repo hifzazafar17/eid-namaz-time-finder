@@ -2,7 +2,7 @@
 'use client'
 
 import { useState } from 'react'
-import { MapPin, Flag, Clock } from 'lucide-react'
+import { MapPin, Flag, Share2 } from 'lucide-react'
 import { Submission, VenueType, VENUE_LABELS, VENUE_ICONS, JAMAAT_LABELS, fmt12 } from '@/lib/types'
 import { useToast } from './ui/Toast'
 
@@ -24,6 +24,27 @@ export function ListingCard({ listing, index }: Props) {
   const [reportDetail, setReportDetail] = useState('')
   const [reportContact, setReportContact] = useState('')
   const [submitting, setSubmitting] = useState(false)
+
+  // ── WhatsApp share ──
+  function shareOnWhatsApp() {
+    const timingsList = listing.timings
+      .map((t, i) => `${JAMAAT_LABELS[i]} Jamaat: ${fmt12(t)}`)
+      .join('\n')
+
+    const text = [
+      `🕌 *${listing.mosque_name}*`,
+      `📍 ${listing.area} — ${listing.address}`,
+      ``,
+      `⏰ *Prayer Timings:*`,
+      timingsList,
+      ``,
+      `✅ Verified on EidFinder`,
+      `🔗 ${window.location.origin}`,
+    ].join('\n')
+
+    const url = `https://wa.me/?text=${encodeURIComponent(text)}`
+    window.open(url, '_blank', 'noopener,noreferrer')
+  }
 
   async function submitReport() {
     setSubmitting(true)
@@ -69,7 +90,7 @@ export function ListingCard({ listing, index }: Props) {
           </span>
         </div>
 
-        {/* Area + address */}
+        {/* Area */}
         <p className="flex items-center gap-1.5 text-xs text-gray-500 mb-4">
           <span className="w-1.5 h-1.5 rounded-full bg-gold inline-block flex-shrink-0" />
           {listing.area} · {listing.address}
@@ -79,12 +100,8 @@ export function ListingCard({ listing, index }: Props) {
         <div className="flex flex-wrap gap-2 mb-4">
           {listing.timings.map((t, i) => (
             <div key={i} className="bg-gold-pale border border-yellow-200 rounded-xl px-3 py-2 text-center">
-              <span className="font-serif text-xl text-green-800 block leading-none">
-                {fmt12(t)}
-              </span>
-              <span className="text-[10px] text-gray-500 block mt-0.5">
-                {JAMAAT_LABELS[i]} Jamaat
-              </span>
+              <span className="font-serif text-xl text-green-800 block leading-none">{fmt12(t)}</span>
+              <span className="text-[10px] text-gray-500 block mt-0.5">{JAMAAT_LABELS[i]} Jamaat</span>
             </div>
           ))}
         </div>
@@ -99,32 +116,37 @@ export function ListingCard({ listing, index }: Props) {
           )}
         </div>
 
-        {/* Notes */}
         {listing.notes && (
           <p className="text-xs text-gray-500 italic mb-3">ℹ️ {listing.notes}</p>
         )}
 
-        {/* Footer actions */}
+        {/* Footer — 3 actions */}
         <div className="flex gap-2 pt-3 border-t border-gray-100">
           {listing.maps_url ? (
-            <a
-              href={listing.maps_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex-1 flex items-center justify-center gap-1.5 bg-green-700 text-white text-sm font-medium py-2 px-3 rounded-lg hover:bg-green-800 transition-colors"
-            >
+            <a href={listing.maps_url} target="_blank" rel="noopener noreferrer"
+              className="flex-1 flex items-center justify-center gap-1.5 bg-green-700 text-white text-sm font-medium py-2 px-3 rounded-lg hover:bg-green-800 transition-colors">
               <MapPin size={14} /> Directions
             </a>
           ) : (
             <span className="flex-1 flex items-center justify-center gap-1.5 bg-gray-200 text-gray-400 text-sm font-medium py-2 px-3 rounded-lg cursor-default">
-              <MapPin size={14} /> No Map Link
+              <MapPin size={14} /> No Map
             </span>
           )}
+
+          {/* WhatsApp share */}
           <button
-            onClick={() => setShowReport(!showReport)}
-            className="flex items-center gap-1.5 border border-red-200 text-red-600 text-xs py-2 px-3 rounded-lg hover:bg-red-50 transition-colors"
+            onClick={shareOnWhatsApp}
+            className="flex items-center gap-1.5 bg-[#25D366] text-white text-sm font-medium py-2 px-3 rounded-lg hover:bg-[#1ebe5d] transition-colors"
+            title="Share on WhatsApp"
           >
-            <Flag size={13} /> Report
+            <Share2 size={14} />
+            <span className="hidden sm:inline">Share</span>
+          </button>
+
+          <button onClick={() => setShowReport(!showReport)}
+            className="flex items-center gap-1.5 border border-red-200 text-red-600 text-xs py-2 px-3 rounded-lg hover:bg-red-50 transition-colors"
+            title="Report incorrect info">
+            <Flag size={13} />
           </button>
         </div>
 
@@ -132,43 +154,27 @@ export function ListingCard({ listing, index }: Props) {
         {showReport && (
           <div className="mt-3 pt-3 border-t border-gray-100 space-y-2.5">
             <p className="text-xs font-semibold text-gray-700">Report an issue</p>
-            <select
-              value={reportType}
-              onChange={e => setReportType(e.target.value)}
-              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-green-700"
-            >
+            <select value={reportType} onChange={e => setReportType(e.target.value)}
+              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-green-700">
               <option>Prayer time is incorrect</option>
               <option>Mosque not holding Eid prayer</option>
               <option>Address is wrong</option>
               <option>Duplicate listing</option>
               <option>Other</option>
             </select>
-            <input
-              type="text"
-              placeholder="Correct information (optional)"
-              value={reportDetail}
+            <input type="text" placeholder="Correct information (optional)" value={reportDetail}
               onChange={e => setReportDetail(e.target.value)}
-              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-green-700"
-            />
-            <input
-              type="text"
-              placeholder="Your contact (optional)"
-              value={reportContact}
+              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-green-700" />
+            <input type="text" placeholder="Your contact (optional)" value={reportContact}
               onChange={e => setReportContact(e.target.value)}
-              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-green-700"
-            />
+              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-green-700" />
             <div className="flex gap-2">
-              <button
-                onClick={submitReport}
-                disabled={submitting}
-                className="flex-1 bg-red-600 text-white text-sm font-medium py-2 rounded-lg hover:bg-red-700 disabled:opacity-50 transition-colors"
-              >
+              <button onClick={submitReport} disabled={submitting}
+                className="flex-1 bg-red-600 text-white text-sm font-medium py-2 rounded-lg hover:bg-red-700 disabled:opacity-50 transition-colors">
                 {submitting ? 'Submitting…' : 'Submit Report'}
               </button>
-              <button
-                onClick={() => setShowReport(false)}
-                className="px-4 py-2 border border-gray-200 rounded-lg text-sm text-gray-500 hover:bg-gray-50"
-              >
+              <button onClick={() => setShowReport(false)}
+                className="px-4 py-2 border border-gray-200 rounded-lg text-sm text-gray-500 hover:bg-gray-50">
                 Cancel
               </button>
             </div>

@@ -136,7 +136,10 @@ export default function DashboardPage() {
         pending={counts.pending}
         approved={counts.approved}
         rejected={counts.rejected}
-      />
+        isAdmin={session.is_admin}
+        token={session.token}
+        onToast={show}
+      /> 
 
       {/* Tabs */}
       <div className="flex gap-2 mb-6">

@@ -2,7 +2,6 @@
 import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase-admin'
 
-// GET /api/submissions — returns approved listings for public feed
 export async function GET() {
   const { data, error } = await supabaseAdmin
     .from('submissions')
@@ -18,23 +17,27 @@ export async function GET() {
   return NextResponse.json({ listings: data })
 }
 
-// POST /api/submissions — submit a new entry (goes to pending queue)
 export async function POST(req: Request) {
-  const body = await req.json()
+  // ── Check lock status first ──
+  const { data: setting } = await supabaseAdmin
+    .from('settings')
+    .select('value')
+    .eq('key', 'submissions_locked')
+    .single()
 
+  if (setting?.value === 'true') {
+    return NextResponse.json(
+      { error: 'Submissions are currently closed. Data is locked before Eid.' },
+      { status: 423 }
+    )
+  }
+
+  const body = await req.json()
   const {
-    mosque_name,
-    area,
-    address,
-    venue_type,
-    timings,
-    maps_url,
-    notes,
-    submitter_name,
-    submitter_contact,
+    mosque_name, area, address, venue_type, timings,
+    maps_url, notes, submitter_name, submitter_contact,
   } = body
 
-  // Basic validation
   if (!mosque_name || !area || !address || !venue_type || !timings?.length || !submitter_name || !submitter_contact) {
     return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
   }
