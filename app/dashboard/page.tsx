@@ -1,0 +1,185 @@
+// app/dashboard/page.tsx
+'use client'
+
+import { useEffect, useState, useCallback } from 'react'
+import { CoordinatorSession, Submission } from '@/lib/types'
+import { LoginForm } from '@/components/dashboard/LoginForm'
+import { DashStats } from '@/components/dashboard/DashStats'
+import { SubmissionCard } from '@/components/dashboard/SubmissionCard'
+import { useToast } from '@/components/ui/Toast'
+
+type TabType = 'pending' | 'approved' | 'rejected'
+
+export default function DashboardPage() {
+  const [session, setSession]       = useState<CoordinatorSession | null>(null)
+  const [tab, setTab]               = useState<TabType>('pending')
+  const [submissions, setSubmissions] = useState<Submission[]>([])
+  const [counts, setCounts]         = useState({ pending: 0, approved: 0, rejected: 0 })
+  const [loading, setLoading]       = useState(false)
+  const { show, ToastContainer }    = useToast()
+
+  // Restore session from localStorage on mount
+  useEffect(() => {
+    const stored = localStorage.getItem('coord_session')
+    if (stored) {
+      try {
+        const s = JSON.parse(stored) as CoordinatorSession
+        if (new Date(s.expires_at) > new Date()) {
+          setSession(s)
+        } else {
+          localStorage.removeItem('coord_session')
+        }
+      } catch {
+        localStorage.removeItem('coord_session')
+      }
+    }
+  }, [])
+
+  const fetchQueue = useCallback(async (status: TabType) => {
+    if (!session) return
+    setLoading(true)
+    try {
+      const res = await fetch(`/api/coordinator/queue?status=${status}`, {
+        headers: { 'x-coordinator-token': session.token },
+      })
+      const json = await res.json()
+      if (!res.ok) {
+        if (res.status === 401) { handleLogout(); return }
+        throw new Error(json.error)
+      }
+      setSubmissions(json.submissions || [])
+    } catch {
+      show('Failed to load queue.', 'error')
+    } finally {
+      setLoading(false)
+    }
+  }, [session])
+
+  const fetchAllCounts = useCallback(async () => {
+    if (!session) return
+    const statuses: TabType[] = ['pending', 'approved', 'rejected']
+    const results = await Promise.all(
+      statuses.map(s =>
+        fetch(`/api/coordinator/queue?status=${s}`, {
+          headers: { 'x-coordinator-token': session.token },
+        }).then(r => r.json())
+      )
+    )
+    setCounts({
+      pending:  results[0].submissions?.length || 0,
+      approved: results[1].submissions?.length || 0,
+      rejected: results[2].submissions?.length || 0,
+    })
+  }, [session])
+
+  useEffect(() => {
+    if (session) {
+      fetchQueue(tab)
+      fetchAllCounts()
+    }
+  }, [session, tab])
+
+  function handleLogin(s: CoordinatorSession) {
+    setSession(s)
+  }
+
+  function handleLogout() {
+    localStorage.removeItem('coord_session')
+    setSession(null)
+    setSubmissions([])
+  }
+
+  function refresh() {
+    fetchQueue(tab)
+    fetchAllCounts()
+  }
+
+  const TABS: { key: TabType; label: string }[] = [
+    { key: 'pending',  label: '⏳ Pending'  },
+    { key: 'approved', label: '✓ Approved' },
+    { key: 'rejected', label: '✕ Rejected' },
+  ]
+
+  if (!session) {
+    return (
+      <div className="px-4 py-12">
+        <LoginForm onLogin={handleLogin} />
+      </div>
+    )
+  }
+
+  return (
+    <div className="max-w-4xl mx-auto px-4 py-10">
+      <ToastContainer />
+
+      {/* Header */}
+      <div className="flex items-start justify-between mb-8">
+        <div>
+          <h1 className="font-serif text-3xl text-green-800">
+            {session.is_admin ? 'Admin Dashboard' : `${session.area} Dashboard`}
+          </h1>
+          <p className="text-sm text-gray-400 mt-1">
+            Logged in as <strong className="text-gray-600">{session.coordinator_name}</strong>
+            {session.is_admin ? ' · Viewing all areas' : ` · Viewing: ${session.area}`}
+          </p>
+        </div>
+        <button
+          onClick={handleLogout}
+          className="border border-gray-200 text-gray-500 text-sm px-4 py-2 rounded-xl hover:border-red-300 hover:text-red-500 transition-colors"
+        >
+          Logout
+        </button>
+      </div>
+
+      {/* KPIs */}
+      <DashStats
+        pending={counts.pending}
+        approved={counts.approved}
+        rejected={counts.rejected}
+      />
+
+      {/* Tabs */}
+      <div className="flex gap-2 mb-6">
+        {TABS.map(t => (
+          <button
+            key={t.key}
+            onClick={() => setTab(t.key)}
+            className={`px-4 py-2 rounded-xl text-sm font-medium transition-all ${
+              tab === t.key
+                ? 'bg-green-700 text-white'
+                : 'border border-gray-200 text-gray-500 hover:border-green-700 hover:text-green-700'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Queue */}
+      {loading ? (
+        <div className="space-y-4">
+          {[1, 2, 3].map(i => (
+            <div key={i} className="bg-white rounded-2xl h-40 animate-pulse border border-gray-100" />
+          ))}
+        </div>
+      ) : submissions.length === 0 ? (
+        <div className="text-center py-16 text-gray-400">
+          <div className="text-4xl mb-3">
+            {tab === 'pending' ? '🎉' : tab === 'approved' ? '📋' : '🗂️'}
+          </div>
+          <p>No {tab} submissions{tab === 'pending' ? ' — all clear!' : '.'}</p>
+        </div>
+      ) : (
+        submissions.map(sub => (
+          <SubmissionCard
+            key={sub.id}
+            submission={sub}
+            token={session.token}
+            onUpdate={refresh}
+            showToast={show}
+          />
+        ))
+      )}
+    </div>
+  )
+}
