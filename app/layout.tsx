@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   keywords: ['Eid Namaz', 'Eid prayer', 'Karachi', 'mosque', 'Eidgah'],
   openGraph: {
     title: 'EidFinder — Karachi Eid Namaz Timings',
-    description: 'Community-verified Eid prayer timings for every area of Karachi.',
+    description: 'Find verified Eid ul-Fitr 1447 prayer timings for mosques and Eidgah grounds across Karachi.',
     type: 'website',
   },
 }

@@ -51,7 +51,7 @@ export default function HomePage() {
         </div>
 
         <div className="inline-block mb-4 bg-gold/20 border border-gold/40 text-gold-light text-[11px] font-semibold tracking-[0.12em] uppercase px-4 py-1.5 rounded-full">
-          Karachi · Eid al-Adha 1446
+          Karachi · Eid al-Fitr 1447
         </div>
 
         <h1 className="font-serif text-4xl md:text-5xl text-white leading-snug mb-3">
