@@ -85,7 +85,7 @@ Approved → appears on public listings instantly
 ### 1. Clone the repo
 
 ```bash
-git clone https://github.com/hifzazafar17/eid-finder.git
+git clone https://github.com/hifzazafar17/eid-namaz-time-finder.git
 cd eid-finder
 npm install
 ```
@@ -232,7 +232,7 @@ Vercel picks it up in ~60 seconds.
 
 Built in public as part of a commitment to shipping real products that serve the community.
 
-- 𝕏 [@hifzazafar17](https://x.com/HifBuildAIAgent)
+- 𝕏 [@HifBuildAIAgent](https://x.com/HifBuildAIAgent)
 - LinkedIn [Hifza Zafar](https://linkedin.com/in/hifzazafar)
 
 ---
