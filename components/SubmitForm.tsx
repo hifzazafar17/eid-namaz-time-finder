@@ -3,6 +3,8 @@
 
 import { useState, useEffect } from 'react'
 import { AREAS, JAMAAT_LABELS } from '@/lib/types'
+import { SUPPORT } from '@/lib/support'
+import { SupportModal } from './SupportModal'
 import { Plus, X, Lock } from 'lucide-react'
 import { useToast } from './ui/Toast'
 
@@ -22,37 +24,95 @@ const COORDINATORS: Record<string, string> = {
   'Lyari':            'Br. Rashid Baloch',
 }
 
-const inputCls = 'w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-green-700 focus:ring-2 focus:ring-green-700/10 transition-all'
+const inputCls =
+  'w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-green-700 focus:ring-2 focus:ring-green-700/10 transition-all'
 
-function Field({ label, required, hint, children }: {
-  label: string; required?: boolean; hint?: string; children: React.ReactNode
+function Field({
+  label,
+  required,
+  hint,
+  children,
+}: {
+  label: string
+  required?: boolean
+  hint?: string
+  children: React.ReactNode
 }) {
   return (
     <div>
       <label className="block text-sm font-semibold text-gray-700 mb-1.5">
         {label}
         {required && <span className="text-red-500 ml-0.5">*</span>}
-        {hint && <span className="font-normal text-gray-400 ml-1.5">({hint})</span>}
+        {hint && (
+          <span className="font-normal text-gray-400 ml-1.5">({hint})</span>
+        )}
       </label>
       {children}
     </div>
   )
 }
 
+// ── SUPPORT BUTTON ──
+// Shown on the thank-you screen — opens the support modal
+function SupportButton() {
+  const [modalOpen, setModalOpen] = useState(false)
+
+  return (
+    <>
+      <div className="bg-gold-pale border border-yellow-200 rounded-2xl p-5 text-center">
+        <div className="text-2xl mb-2">🤲</div>
+        <h3 className="font-serif text-lg text-green-800 mb-1">
+          Support as Sadaqah Jariyah
+        </h3>
+        <p className="text-xs text-gray-500 leading-relaxed max-w-[280px] mx-auto mb-4">
+          EidFinder is free forever. A small sadaqah helps keep it
+          running and expand to Lahore &amp; Islamabad.
+        </p>
+        <button
+          onClick={() => setModalOpen(true)}
+          className="inline-flex items-center gap-2 bg-green-700 text-white font-semibold px-6 py-3 rounded-xl hover:bg-green-800 transition-all hover:-translate-y-0.5 text-sm shadow-sm"
+        >
+          🤲 Support this project
+        </button>
+        <p className="text-[11px] text-gray-400 mt-3">
+          JazzCash · EasyPaisa · WhatsApp
+        </p>
+      </div>
+
+      <SupportModal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+      />
+    </>
+  )
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// MAIN COMPONENT
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 export function SubmitForm() {
   const { show, ToastContainer } = useToast()
-  const [submitted, setSubmitted]   = useState(false)
-  const [refId, setRefId]           = useState('')
-  const [loading, setLoading]       = useState(false)
-  const [locked, setLocked]         = useState(false)
+  const [submitted, setSubmitted]       = useState(false)
+  const [refId, setRefId]               = useState('')
+  const [loading, setLoading]           = useState(false)
+  const [locked, setLocked]             = useState(false)
   const [checkingLock, setCheckingLock] = useState(true)
-  const [timings, setTimings]       = useState(['07:00'])
+  const [timings, setTimings]           = useState(['07:00'])
+  const [isCustomArea, setIsCustomArea] = useState(false)
 
   const [form, setForm] = useState({
-    mosque_name: '', area: '', venue_type: '', address: '',
-    maps_url: '', notes: '', submitter_name: '', submitter_contact: '',
+    mosque_name:       '',
+    area:              '',
+    custom_area:       '',
+    venue_type:        '',
+    address:           '',
+    maps_url:          '',
+    notes:             '',
+    submitter_name:    '',
+    submitter_contact: '',
   })
 
+  // Check if submissions are locked
   useEffect(() => {
     fetch('/api/settings')
       .then(r => r.json())
@@ -74,29 +134,64 @@ export function SubmitForm() {
   }
 
   function updateTiming(i: number, value: string) {
-    setTimings(prev => prev.map((t, idx) => idx === i ? value : t))
+    setTimings(prev => prev.map((t, idx) => (idx === i ? value : t)))
   }
+
+  function handleAreaChange(value: string) {
+    if (value === '__other__') {
+      setIsCustomArea(true)
+      set('area', '__other__')
+    } else {
+      setIsCustomArea(false)
+      set('area', value)
+      set('custom_area', '')
+    }
+  }
+
+  function clearCustomArea() {
+    setIsCustomArea(false)
+    set('area', '')
+    set('custom_area', '')
+  }
+
+  // The actual area value to submit
+  const resolvedArea = isCustomArea
+    ? form.custom_area.trim()
+    : form.area
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    const { mosque_name, area, venue_type, address, submitter_name, submitter_contact } = form
-    if (!mosque_name || !area || !venue_type || !address || !submitter_name || !submitter_contact) {
-      show('Please fill in all required fields.', 'error'); return
+
+    const { mosque_name, venue_type, address, submitter_name, submitter_contact } = form
+
+    if (
+      !mosque_name || !resolvedArea || !venue_type ||
+      !address || !submitter_name || !submitter_contact
+    ) {
+      show('Please fill in all required fields.', 'error')
+      return
     }
     if (!timings.length) {
-      show('Add at least one prayer time.', 'error'); return
+      show('Add at least one prayer time.', 'error')
+      return
     }
+
     setLoading(true)
     try {
       const res = await fetch('/api/submissions', {
-        method: 'POST',
+        method:  'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, timings }),
+        body: JSON.stringify({
+          ...form,
+          area:    resolvedArea,
+          timings,
+        }),
       })
       const json = await res.json()
       if (!res.ok) throw new Error(json.error)
       setRefId(json.submission.id)
       setSubmitted(true)
+      window.scrollTo({ top: 0, behavior: 'smooth' })
     } catch (err: unknown) {
       show(err instanceof Error ? err.message : 'Submission failed', 'error')
     } finally {
@@ -104,19 +199,38 @@ export function SubmitForm() {
     }
   }
 
-  if (checkingLock) {
-    return <div className="bg-white border border-gray-200 rounded-2xl p-8 text-center animate-pulse text-gray-400">Loading…</div>
+  function resetForm() {
+    setSubmitted(false)
+    setIsCustomArea(false)
+    setTimings(['07:00'])
+    setForm({
+      mosque_name: '', area: '', custom_area: '', venue_type: '',
+      address: '', maps_url: '', notes: '',
+      submitter_name: '', submitter_contact: '',
+    })
   }
 
-  // ── LOCKED STATE ──
+  // ── LOADING ──
+  if (checkingLock) {
+    return (
+      <div className="bg-white border border-gray-200 rounded-2xl p-8 text-center animate-pulse text-gray-400">
+        Loading…
+      </div>
+    )
+  }
+
+  // ── LOCKED ──
   if (locked) {
     return (
       <div className="bg-green-800 border border-green-700 rounded-2xl p-10 text-center">
         <Lock className="mx-auto mb-4 text-gold" size={40} />
-        <h2 className="font-serif text-2xl text-white mb-3">Submissions Closed</h2>
+        <h2 className="font-serif text-2xl text-white mb-3">
+          Submissions Closed
+        </h2>
         <p className="text-white/70 text-sm leading-relaxed max-w-md mx-auto">
           Data has been locked before Eid to ensure accuracy.
-          All verified timings are now published — use the listings page to find your nearest prayer location.
+          All verified timings are now published — use the listings
+          page to find your nearest prayer location.
         </p>
         <a
           href="/"
@@ -128,29 +242,107 @@ export function SubmitForm() {
     )
   }
 
-  // ── SUCCESS STATE ──
+  // ── THANK YOU ──
   if (submitted) {
+    const shareText = encodeURIComponent(
+      `🕌 I just added my local mosque to EidFinder!\n\nFind verified Eid ul-Fitr prayer timings across Karachi 👇\nhttps://eidnamaztime.live`
+    )
+    const whatsappShareUrl = `https://wa.me/?text=${shareText}`
+
+    const coordinatorName = isCustomArea
+      ? 'Admin Coordinator'
+      : COORDINATORS[resolvedArea] || resolvedArea + ' Coordinator'
+
     return (
-      <div className="bg-green-100 border-2 border-green-200 rounded-2xl p-8 text-center">
-        <div className="text-5xl mb-4">✅</div>
-        <h2 className="font-serif text-2xl text-green-800 mb-3">Submission Received!</h2>
-        <p className="text-sm text-gray-600 leading-relaxed mb-4">
-          Sent to{' '}
-          <strong className="text-green-800">{COORDINATORS[form.area] || form.area + ' Coordinator'}</strong>{' '}
-          for verification before publishing.
-        </p>
-        <p className="text-xs text-gray-400 mb-6">
-          Reference ID: <span className="font-mono font-semibold text-green-700">{refId.slice(0, 8)}…</span>
-        </p>
+      <div className="space-y-5">
+
+        {/* ── THANK YOU CARD ── */}
+        <div className="relative bg-gradient-to-br from-green-900 via-green-800 to-green-700 rounded-2xl overflow-hidden">
+          {/* Decorative blobs */}
+          <div className="absolute -top-10 -right-10 w-40 h-40 rounded-full bg-white/5 pointer-events-none" />
+          <div className="absolute -bottom-8 -left-8 w-32 h-32 rounded-full bg-white/5 pointer-events-none" />
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72 rounded-full bg-gold/5 pointer-events-none" />
+
+          <div className="relative px-6 py-10 text-center">
+
+            {/* Mosque icon */}
+            <div className="w-20 h-20 bg-gold/20 border-2 border-gold/50 rounded-full flex items-center justify-center mx-auto mb-6 shadow-lg shadow-black/20">
+              <span className="text-4xl">🕌</span>
+            </div>
+
+            {/* Heading */}
+            <h2 className="font-serif text-3xl text-white mb-2">
+              JazakAllah Khair!
+            </h2>
+            <p className="font-serif text-gold-light text-lg mb-6">
+              جزاک اللہ خیراً
+            </p>
+
+            {/* Appreciation message */}
+            <div className="bg-white/10 border border-white/20 rounded-xl px-5 py-4 mb-6 max-w-sm mx-auto text-left space-y-2.5">
+              <p className="text-white text-sm leading-relaxed">
+                ✨ Your contribution means so much. By sharing this
+                information you are helping{' '}
+                <strong className="text-gold-light">
+                  hundreds of Muslims
+                </strong>{' '}
+                in{' '}
+                <strong className="text-gold-light">{resolvedArea}</strong>{' '}
+                find their Eid prayer on time.
+              </p>
+              <p className="text-white/70 text-sm leading-relaxed">
+                This small act is a{' '}
+                <strong className="text-gold-light">sadaqah jariyah</strong>
+                {' '}— a continuous charity that benefits you long after
+                Eid is over. May Allah accept it from you. 🤲
+              </p>
+            </div>
+
+            {/* Coordinator info */}
+            <p className="text-white/60 text-xs mb-1">
+              Sent to{' '}
+              <strong className="text-white/80">{coordinatorName}</strong>{' '}
+              for verification
+            </p>
+            <p className="text-white/40 text-xs mb-6">
+              Will appear publicly once approved
+            </p>
+
+            {/* Ref ID */}
+            <div className="bg-black/20 rounded-xl px-4 py-2 inline-block mb-7">
+              <span className="text-white/40 text-xs">Ref: </span>
+              <span className="font-mono text-xs text-gold-light font-semibold tracking-wider">
+                {refId.slice(0, 8).toUpperCase()}
+              </span>
+            </div>
+
+            {/* WhatsApp Share */}
+            <div className="max-w-xs mx-auto">
+              <a
+                href={whatsappShareUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-center gap-2 bg-[#25D366] text-white font-semibold py-3.5 px-5 rounded-xl hover:bg-[#1ebe5d] transition-all hover:-translate-y-0.5 text-sm shadow-lg shadow-black/20 w-full"
+              >
+                <span className="text-base">📲</span>
+                Share EidFinder — Help More People
+              </a>
+              <p className="text-white/30 text-[11px] mt-2">
+                Share so others in Karachi can find Eid prayer near them
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* ── SUPPORT BUTTON ── */}
+        <SupportButton />
+
+        {/* ── SUBMIT ANOTHER ── */}
         <button
-          onClick={() => {
-            setSubmitted(false)
-            setForm({ mosque_name:'', area:'', venue_type:'', address:'', maps_url:'', notes:'', submitter_name:'', submitter_contact:'' })
-            setTimings(['07:00'])
-          }}
-          className="bg-green-700 text-white px-6 py-2.5 rounded-xl font-semibold hover:bg-green-800 transition-colors"
+          onClick={resetForm}
+          className="w-full border-2 border-dashed border-gray-200 text-gray-400 text-sm py-3.5 rounded-xl hover:border-green-700/40 hover:text-green-700 transition-all"
         >
-          Submit Another →
+          + Submit another mosque or Eidgah
         </button>
       </div>
     )
@@ -160,24 +352,81 @@ export function SubmitForm() {
   return (
     <>
       <ToastContainer />
-      <form onSubmit={handleSubmit} className="bg-white border border-gray-200 rounded-2xl p-6 md:p-8 shadow-sm space-y-5">
+      <form
+        onSubmit={handleSubmit}
+        className="bg-white border border-gray-200 rounded-2xl p-6 md:p-8 shadow-sm space-y-5"
+      >
 
+        {/* ── MOSQUE DETAILS ── */}
         <div>
-          <p className="text-[11px] font-bold tracking-widest uppercase text-green-700 mb-4">Mosque / Venue Details</p>
+          <p className="text-[11px] font-bold tracking-widest uppercase text-green-700 mb-4">
+            Mosque / Venue Details
+          </p>
           <div className="space-y-4">
+
             <Field label="Mosque or Eidgah Name" required>
-              <input type="text" placeholder="e.g. Masjid al-Noor, DHA Phase 6"
-                value={form.mosque_name} onChange={e => set('mosque_name', e.target.value)} className={inputCls} />
+              <input
+                type="text"
+                placeholder="e.g. Masjid al-Noor, DHA Phase 6"
+                value={form.mosque_name}
+                onChange={e => set('mosque_name', e.target.value)}
+                className={inputCls}
+              />
             </Field>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+              {/* AREA — with custom option */}
               <Field label="Area / Neighbourhood" required>
-                <select value={form.area} onChange={e => set('area', e.target.value)} className={inputCls}>
-                  <option value="">Select area…</option>
-                  {AREAS.map(a => <option key={a}>{a}</option>)}
-                </select>
+                {isCustomArea ? (
+                  <div className="space-y-2">
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        placeholder="Type your area name…"
+                        value={form.custom_area}
+                        onChange={e => set('custom_area', e.target.value)}
+                        className={`${inputCls} flex-1`}
+                        autoFocus
+                      />
+                      <button
+                        type="button"
+                        onClick={clearCustomArea}
+                        title="Back to list"
+                        className="flex-shrink-0 w-11 flex items-center justify-center border border-gray-200 rounded-xl text-gray-400 hover:text-red-500 hover:border-red-200 transition-colors"
+                      >
+                        <X size={16} />
+                      </button>
+                    </div>
+                    <p className="text-[11px] text-amber-600 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 leading-relaxed">
+                      ⚠️ New area submissions go to the Admin Coordinator
+                      for review. Write the area name clearly.
+                    </p>
+                  </div>
+                ) : (
+                  <select
+                    value={form.area}
+                    onChange={e => handleAreaChange(e.target.value)}
+                    className={inputCls}
+                  >
+                    <option value="">Select area…</option>
+                    {AREAS.map(a => (
+                      <option key={a}>{a}</option>
+                    ))}
+                    <option disabled>──────────</option>
+                    <option value="__other__">
+                      + My area is not listed
+                    </option>
+                  </select>
+                )}
               </Field>
+
               <Field label="Venue Type" required>
-                <select value={form.venue_type} onChange={e => set('venue_type', e.target.value)} className={inputCls}>
+                <select
+                  value={form.venue_type}
+                  onChange={e => set('venue_type', e.target.value)}
+                  className={inputCls}
+                >
                   <option value="">Select type…</option>
                   <option value="small">Small Mosque</option>
                   <option value="large">Large Mosque</option>
@@ -185,30 +434,56 @@ export function SubmitForm() {
                 </select>
               </Field>
             </div>
+
             <Field label="Full Address / Landmark" required>
-              <input type="text" placeholder="e.g. Near Aga Khan Hospital, Saddar"
-                value={form.address} onChange={e => set('address', e.target.value)} className={inputCls} />
+              <input
+                type="text"
+                placeholder="e.g. Near Aga Khan Hospital, Saddar"
+                value={form.address}
+                onChange={e => set('address', e.target.value)}
+                className={inputCls}
+              />
             </Field>
+
             <Field label="Google Maps Link" hint="optional but recommended">
-              <input type="url" placeholder="https://maps.google.com/…"
-                value={form.maps_url} onChange={e => set('maps_url', e.target.value)} className={inputCls} />
+              <input
+                type="url"
+                placeholder="https://maps.google.com/…"
+                value={form.maps_url}
+                onChange={e => set('maps_url', e.target.value)}
+                className={inputCls}
+              />
             </Field>
           </div>
         </div>
 
         <hr className="border-gray-100" />
 
+        {/* ── PRAYER TIMINGS ── */}
         <div>
-          <p className="text-[11px] font-bold tracking-widest uppercase text-green-700 mb-4">Prayer Timings</p>
+          <p className="text-[11px] font-bold tracking-widest uppercase text-green-700 mb-4">
+            Prayer Timings
+          </p>
+
           <Field label="Jamaat Time(s)" required>
             <div className="space-y-2.5 mb-2">
               {timings.map((t, i) => (
                 <div key={i} className="flex items-center gap-2">
-                  <input type="time" value={t} onChange={e => updateTiming(i, e.target.value)}
-                    className={`${inputCls} flex-1`} />
-                  <span className="text-xs text-gray-400 whitespace-nowrap">{JAMAAT_LABELS[i]} Jamaat</span>
+                  <input
+                    type="time"
+                    value={t}
+                    onChange={e => updateTiming(i, e.target.value)}
+                    className={`${inputCls} flex-1`}
+                  />
+                  <span className="text-xs text-gray-400 whitespace-nowrap">
+                    {JAMAAT_LABELS[i]} Jamaat
+                  </span>
                   {i > 0 && (
-                    <button type="button" onClick={() => removeJamaat(i)} className="text-gray-300 hover:text-red-500 transition-colors">
+                    <button
+                      type="button"
+                      onClick={() => removeJamaat(i)}
+                      className="text-gray-300 hover:text-red-500 transition-colors flex-shrink-0"
+                    >
                       <X size={16} />
                     </button>
                   )}
@@ -216,48 +491,97 @@ export function SubmitForm() {
               ))}
             </div>
             {timings.length < 5 && (
-              <button type="button" onClick={addJamaat}
-                className="w-full border-2 border-dashed border-green-700/40 text-green-700 text-sm py-2 rounded-xl hover:bg-green-50 transition-colors flex items-center justify-center gap-1.5">
+              <button
+                type="button"
+                onClick={addJamaat}
+                className="w-full border-2 border-dashed border-green-700/40 text-green-700 text-sm py-2 rounded-xl hover:bg-green-50 transition-colors flex items-center justify-center gap-1.5"
+              >
                 <Plus size={15} /> Add another Jamaat time
               </button>
             )}
           </Field>
-          <Field label="Additional Notes" hint="optional">
-            <textarea rows={3} placeholder="e.g. Parking info, ladies section, special arrangements…"
-              value={form.notes} onChange={e => set('notes', e.target.value)}
-              className={`${inputCls} resize-y mt-4`} />
-          </Field>
-        </div>
 
-        <hr className="border-gray-100" />
-
-        <div>
-          <p className="text-[11px] font-bold tracking-widest uppercase text-green-700 mb-4">Your Details</p>
-          {form.area && COORDINATORS[form.area] && (
-            <div className="bg-green-50 border border-green-200 rounded-xl px-4 py-3 text-sm text-green-800 mb-4">
-              📋 Your submission will go to <strong>{COORDINATORS[form.area]}</strong> ({form.area} Coordinator) for verification.
-            </div>
-          )}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Field label="Your Name" required>
-              <input type="text" placeholder="Full name"
-                value={form.submitter_name} onChange={e => set('submitter_name', e.target.value)} className={inputCls} />
-            </Field>
-            <Field label="Contact Number" required>
-              <input type="tel" placeholder="03xx-xxxxxxx"
-                value={form.submitter_contact} onChange={e => set('submitter_contact', e.target.value)} className={inputCls} />
+          <div className="mt-4">
+            <Field label="Additional Notes" hint="optional">
+              <textarea
+                rows={3}
+                placeholder="e.g. Parking info, ladies section, special arrangements…"
+                value={form.notes}
+                onChange={e => set('notes', e.target.value)}
+                className={`${inputCls} resize-y`}
+              />
             </Field>
           </div>
         </div>
 
-        <div className="bg-gold-pale border border-yellow-200 rounded-xl px-4 py-3 text-xs text-yellow-800">
-          📌 Submissions close 48 hours before Eid. All entries require coordinator approval before going live.
+        <hr className="border-gray-100" />
+
+        {/* ── YOUR DETAILS ── */}
+        <div>
+          <p className="text-[11px] font-bold tracking-widest uppercase text-green-700 mb-4">
+            Your Details
+          </p>
+
+          {/* Coordinator callout — known area */}
+          {resolvedArea && !isCustomArea && COORDINATORS[resolvedArea] && (
+            <div className="bg-green-50 border border-green-200 rounded-xl px-4 py-3 text-sm text-green-800 mb-4 flex items-start gap-2">
+              <span className="flex-shrink-0 mt-0.5">📋</span>
+              <span>
+                Your submission will go to{' '}
+                <strong>{COORDINATORS[resolvedArea]}</strong>{' '}
+                ({resolvedArea} Coordinator) for verification before publishing.
+              </span>
+            </div>
+          )}
+
+          {/* Coordinator callout — custom area */}
+          {isCustomArea && form.custom_area && (
+            <div className="bg-blue-50 border border-blue-200 rounded-xl px-4 py-3 text-sm text-blue-800 mb-4 flex items-start gap-2">
+              <span className="flex-shrink-0 mt-0.5">📋</span>
+              <span>
+                New area submissions go to the{' '}
+                <strong>Admin Coordinator</strong> for review.
+              </span>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Field label="Your Name" required>
+              <input
+                type="text"
+                placeholder="Full name"
+                value={form.submitter_name}
+                onChange={e => set('submitter_name', e.target.value)}
+                className={inputCls}
+              />
+            </Field>
+            <Field label="Contact Number" required>
+              <input
+                type="tel"
+                placeholder="03xx-xxxxxxx"
+                value={form.submitter_contact}
+                onChange={e => set('submitter_contact', e.target.value)}
+                className={inputCls}
+              />
+            </Field>
+          </div>
         </div>
 
-        <button type="submit" disabled={loading}
-          className="w-full bg-green-700 text-white font-semibold py-3.5 rounded-xl hover:bg-green-800 disabled:opacity-50 disabled:cursor-not-allowed transition-all hover:-translate-y-0.5">
+        {/* Notice */}
+        <div className="bg-gold-pale border border-yellow-200 rounded-xl px-4 py-3 text-xs text-yellow-800 leading-relaxed">
+          📌 Submissions close 12 hours before Eid. All entries require
+          coordinator approval before going live.
+        </div>
+
+        {/* Submit button */}
+        <button
+          type="submit"
+          disabled={loading}
+          className="w-full bg-green-700 text-white font-semibold py-3.5 rounded-xl hover:bg-green-800 disabled:opacity-50 disabled:cursor-not-allowed transition-all hover:-translate-y-0.5 shadow-sm"
+        >
           {loading ? 'Submitting…' : 'Submit for Coordinator Review →'}
         </button>
+
       </form>
     </>
   )
