@@ -3,23 +3,25 @@
 
 import { useEffect, useState, useCallback } from 'react'
 import { CoordinatorSession, Submission } from '@/lib/types'
-import { LoginForm }      from '@/components/dashboard/LoginForm'
-import { DashStats }      from '@/components/dashboard/DashStats'
-import { SubmissionCard } from '@/components/dashboard/SubmissionCard'
-import { ReportsQueue }   from '@/components/dashboard/ReportsQueue'
-import { useToast }       from '@/components/ui/Toast'
+import { LoginForm }         from '@/components/dashboard/LoginForm'
+import { DashStats }         from '@/components/dashboard/DashStats'
+import { SubmissionCard }    from '@/components/dashboard/SubmissionCard'
+import { ReportsQueue }      from '@/components/dashboard/ReportsQueue'
+import { EditListingModal }  from '@/components/dashboard/EditListingModal'
+import { useToast }          from '@/components/ui/Toast'
 
 type TabType = 'pending' | 'approved' | 'rejected' | 'reports'
 
 export default function DashboardPage() {
-  const [session, setSession]         = useState<CoordinatorSession | null>(null)
-  const [tab, setTab]                 = useState<TabType>('pending')
-  const [submissions, setSubmissions] = useState<Submission[]>([])
-  const [counts, setCounts]           = useState({ pending: 0, approved: 0, rejected: 0 })
-  const [loading, setLoading]         = useState(false)
-  const { show, ToastContainer }      = useToast()
+  const [session, setSession]           = useState<CoordinatorSession | null>(null)
+  const [tab, setTab]                   = useState<TabType>('pending')
+  const [submissions, setSubmissions]   = useState<Submission[]>([])
+  const [counts, setCounts]             = useState({ pending: 0, approved: 0, rejected: 0 })
+  const [loading, setLoading]           = useState(false)
+  const [editTarget, setEditTarget]     = useState<Submission | null>(null)
+  const { show, ToastContainer }        = useToast()
 
-  // Restore session
+  // Restore session from localStorage
   useEffect(() => {
     const stored = localStorage.getItem('coord_session')
     if (!stored) return
@@ -108,16 +110,32 @@ export default function DashboardPage() {
     <div className="max-w-4xl mx-auto px-4 py-10">
       <ToastContainer />
 
+      {/* Edit modal — only admin */}
+      {session.is_admin && (
+        <EditListingModal
+          submission={editTarget}
+          token={session.token}
+          onClose={() => setEditTarget(null)}
+          onSaved={refresh}
+          onDeleted={refresh}
+          onToast={show}
+        />
+      )}
+
       {/* Header */}
       <div className="flex items-start justify-between mb-8">
         <div>
           <h1 className="font-serif text-3xl text-green-800">
-            {session.is_admin ? 'Admin Dashboard' : `${session.area} Dashboard`}
+            {session.is_admin
+              ? 'Admin Dashboard'
+              : `${session.area} Dashboard`}
           </h1>
           <p className="text-sm text-gray-400 mt-1">
             Logged in as{' '}
             <strong className="text-gray-600">{session.coordinator_name}</strong>
-            {session.is_admin ? ' · Viewing all areas' : ` · Viewing: ${session.area}`}
+            {session.is_admin
+              ? ' · Viewing all areas'
+              : ` · Viewing: ${session.area}`}
           </p>
         </div>
         <button
@@ -128,7 +146,7 @@ export default function DashboardPage() {
         </button>
       </div>
 
-      {/* KPIs */}
+      {/* KPIs + data lock */}
       <DashStats
         pending={counts.pending}
         approved={counts.approved}
@@ -160,13 +178,29 @@ export default function DashboardPage() {
         ))}
       </div>
 
+      {/* Admin edit tip */}
+      {session.is_admin && tab !== 'reports' && (
+        <div className="bg-blue-50 border border-blue-200 rounded-xl px-4 py-2.5 flex items-center gap-2 mb-5 text-sm text-blue-700">
+          <span>✏️</span>
+          <span>
+            As admin you can{' '}
+            <strong>edit any listing</strong> — click the{' '}
+            <strong>Edit</strong> button on any card to update
+            timings, address, or delete permanently.
+          </span>
+        </div>
+      )}
+
       {/* Content */}
       {tab === 'reports' ? (
         <ReportsQueue token={session.token} onToast={show} />
       ) : loading ? (
         <div className="space-y-4">
           {[1, 2, 3].map(i => (
-            <div key={i} className="bg-white rounded-2xl h-40 animate-pulse border border-gray-100" />
+            <div
+              key={i}
+              className="bg-white rounded-2xl h-40 animate-pulse border border-gray-100"
+            />
           ))}
         </div>
       ) : submissions.length === 0 ? (
@@ -175,7 +209,8 @@ export default function DashboardPage() {
             {tab === 'pending' ? '🎉' : tab === 'approved' ? '📋' : '🗂️'}
           </div>
           <p>
-            No {tab} submissions{tab === 'pending' ? ' — all clear!' : '.'}
+            No {tab} submissions
+            {tab === 'pending' ? ' — all clear!' : '.'}
           </p>
         </div>
       ) : (
@@ -184,8 +219,10 @@ export default function DashboardPage() {
             key={sub.id}
             submission={sub}
             token={session.token}
+            isAdmin={session.is_admin}
             onUpdate={refresh}
             showToast={show}
+            onEdit={setEditTarget}
           />
         ))
       )}

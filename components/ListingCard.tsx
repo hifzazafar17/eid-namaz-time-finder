@@ -17,9 +17,10 @@ interface Props {
   listing:        Submission
   index:          number
   distanceLabel?: string | null
+  highlightTime?: string | null   // e.g. "07:15" — highlights matching chip
 }
 
-export function ListingCard({ listing, index, distanceLabel }: Props) {
+export function ListingCard({ listing, index, distanceLabel, highlightTime }: Props) {
   const { show, ToastContainer } = useToast()
   const { tr }                   = useLang()
   const [showReport, setShowReport]       = useState(false)
@@ -101,7 +102,7 @@ export function ListingCard({ listing, index, distanceLabel }: Props) {
           </span>
         </div>
 
-        {/* Area + distance badge */}
+        {/* Area + distance */}
         <div className="flex items-center justify-between mb-4 gap-2">
           <p className="flex items-center gap-1.5 text-xs text-gray-500 flex-1 min-w-0">
             <span className="w-1.5 h-1.5 rounded-full bg-gold inline-block flex-shrink-0" />
@@ -120,16 +121,31 @@ export function ListingCard({ listing, index, distanceLabel }: Props) {
 
         {/* Timing chips */}
         <div className="flex flex-wrap gap-2 mb-4">
-          {listing.timings.map((t, i) => (
-            <div key={i} className="bg-gold-pale border border-yellow-200 rounded-xl px-3 py-2 text-center">
-              <span className="font-serif text-xl text-green-800 block leading-none ltr-force">
-                {fmt12(t)}
-              </span>
-              <span className="text-[10px] text-gray-500 block mt-0.5">
-                {tr.card_jamaat[i]}
-              </span>
-            </div>
-          ))}
+          {listing.timings.map((t, i) => {
+            const isMatch = highlightTime && t === highlightTime
+            return (
+              <div
+                key={i}
+                className={`rounded-xl px-3 py-2 text-center transition-all ${
+                  isMatch
+                    ? 'bg-green-700 border-2 border-green-600 shadow-md shadow-green-200 scale-105'
+                    : 'bg-gold-pale border border-yellow-200'
+                }`}
+              >
+                <span className={`font-serif text-xl block leading-none ltr-force ${
+                  isMatch ? 'text-white' : 'text-green-800'
+                }`}>
+                  {fmt12(t)}
+                </span>
+                <span className={`text-[10px] block mt-0.5 ${
+                  isMatch ? 'text-green-200' : 'text-gray-500'
+                }`}>
+                  {tr.card_jamaat[i]}
+                  {isMatch && ' ✓'}
+                </span>
+              </div>
+            )
+          })}
         </div>
 
         {/* Capacity + verifier */}
@@ -145,7 +161,9 @@ export function ListingCard({ listing, index, distanceLabel }: Props) {
         </div>
 
         {listing.notes && (
-          <p className="text-xs text-gray-500 italic mb-3">ℹ️ {listing.notes}</p>
+          <p className="text-xs text-gray-500 italic mb-3">
+            ℹ️ {listing.notes}
+          </p>
         )}
 
         {/* Action buttons */}
@@ -164,6 +182,8 @@ export function ListingCard({ listing, index, distanceLabel }: Props) {
               <MapPin size={14} /> {tr.card_no_map}
             </span>
           )}
+
+          {/* WhatsApp share */}
           <button
             onClick={shareOnWhatsApp}
             className="flex items-center gap-1.5 bg-[#25D366] text-white text-sm font-medium py-2 px-3 rounded-lg hover:bg-[#1ebe5d] transition-colors"
@@ -171,6 +191,8 @@ export function ListingCard({ listing, index, distanceLabel }: Props) {
             <Share2 size={14} />
             <span className="hidden sm:inline">{tr.card_share}</span>
           </button>
+
+          {/* Report */}
           <button
             onClick={() => setShowReport(!showReport)}
             className="flex items-center gap-1.5 border border-red-200 text-red-600 text-xs py-2 px-3 rounded-lg hover:bg-red-50 transition-colors"
@@ -182,13 +204,17 @@ export function ListingCard({ listing, index, distanceLabel }: Props) {
         {/* Inline report form */}
         {showReport && (
           <div className="mt-3 pt-3 border-t border-gray-100 space-y-2.5">
-            <p className="text-xs font-semibold text-gray-700">{tr.report_title}</p>
+            <p className="text-xs font-semibold text-gray-700">
+              {tr.report_title}
+            </p>
             <select
               value={reportType}
               onChange={e => setReportType(e.target.value)}
               className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-green-700"
             >
-              {tr.report_types.map(opt => <option key={opt}>{opt}</option>)}
+              {tr.report_types.map(opt => (
+                <option key={opt}>{opt}</option>
+              ))}
             </select>
             <input
               type="text"
