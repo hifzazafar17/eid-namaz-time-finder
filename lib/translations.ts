@@ -22,7 +22,7 @@ export const t = {
     hero_stat_areas:    'Areas',
 
     // Info banner
-    banner: 'All listings are manually reviewed by area coordinators. Data is locked 12 hours before Eid. See an error? Use the',
+    banner: 'All listings are manually reviewed by area coordinators before appearing here. See an error? Use the',
     banner_report: 'Report',
     banner_end: 'button.',
 
@@ -94,7 +94,7 @@ export const t = {
     submit_contact_ph:      '03xx-xxxxxxx',
     submit_coord_msg:       'Your submission will go to',
     submit_coord_for:       'for verification.',
-    submit_notice: 'Submissions close 12 hours before Eid. All entries require coordinator approval before going live.',
+    submit_notice: 'All entries require coordinator approval before going live.',
     submit_btn:             'Submit for Coordinator Review →',
     submit_submitting:      'Submitting…',
     submit_fill_required:   'Please fill in all required fields.',
@@ -215,7 +215,7 @@ export const t = {
     hero_stat_areas:    'علاقے',
 
     // Info banner
-    banner: 'تمام اندراجات کوآرڈینیٹر کی تصدیق کے بعد شامل ہوتے ہیں۔ عید سے ١٢ گھنٹے پہلے ڈیٹا بند ہو جائے گا۔ غلطی نظر آئے تو',
+    banner: 'تمام اندراجات کوآرڈینیٹر کی تصدیق کے بعد شامل ہوتے ہیں۔ غلطی نظر آئے تو',
     banner_report: 'رپورٹ',
     banner_end: 'کا بٹن استعمال کریں۔',
 
@@ -287,7 +287,7 @@ export const t = {
     submit_contact_ph:      '٠٣xx-xxxxxxx',
     submit_coord_msg:       'آپ کا اندراج بھیجا جائے گا',
     submit_coord_for:       'کو تصدیق کے لیے۔',
-    submit_notice: 'عید سے ١٢ گھنٹے پہلے اندراج بند ہو جاتا ہے۔ تمام اندراجات کوآرڈینیٹر کی منظوری کے بعد شائع ہوتے ہیں۔',
+    submit_notice: 'تمام اندراجات کوآرڈینیٹر کی منظوری کے بعد شائع ہوتے ہیں۔',
     submit_btn:             'تصدیق کے لیے جمع کریں ←',
     submit_submitting:      'جمع ہو رہا ہے…',
     submit_fill_required:   'براہ کرم تمام ضروری خانے بھریں۔',
