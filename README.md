@@ -2,11 +2,18 @@
 
 > **Digital Khidmah** — A community-driven platform for finding verified Eid ul-Fitr prayer timings across all areas of Karachi. Built in one day. Shipped for the Ummah.
 
-[![Live](https://img.shields.io/badge/Live-eidnamaztime.live-green?style=flat-square&logo=vercel)](https://eidnamaztime.live)
-[![Next.js](https://img.shields.io/badge/Next.js-16-black?style=flat-square&logo=next.js)](https://nextjs.org)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5-blue?style=flat-square&logo=typescript)](https://typescriptlang.org)
-[![Supabase](https://img.shields.io/badge/Supabase-Database-green?style=flat-square&logo=supabase)](https://supabase.com)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind-v4-38bdf8?style=flat-square&logo=tailwindcss)](https://tailwindcss.com)
+[![Live](https://img.shields.io/badge/Live-eidnamaztime.live-brightgreen?style=for-the-badge)](https://eidnamaztime.live)
+[![Built With](https://img.shields.io/badge/Built%20With-Next.js%2016-black?style=for-the-badge&logo=next.js)](https://nextjs.org)
+[![Database](https://img.shields.io/badge/Database-Supabase-3ecf8e?style=for-the-badge&logo=supabase)](https://supabase.com)
+[![Language](https://img.shields.io/badge/Language-TypeScript-3178c6?style=for-the-badge&logo=typescript)](https://typescriptlang.org)
+[![Styling](https://img.shields.io/badge/Styling-Tailwind%20v4-38bdf8?style=for-the-badge&logo=tailwindcss)](https://tailwindcss.com)
+
+---
+
+## ع
+
+The Arabic letter **ع** (Ayn) is the logo of EidFinder — the first letter of **عید** (Eid).  
+It appears as a gold circle in the top-left corner of every page.
 
 ---
 
@@ -20,57 +27,94 @@ I said: *"Okay. Watch me build it today."*
 
 And here it is — designed, built, and shipped in one day. 🚀
 
-This is EidFinder. A platform where community volunteers verify and publish Eid prayer timings for every mosque and Eidgah ground across Karachi — in both English and Urdu — so that no Muslim feels lost or left behind on the day of collective worship.
+**How we actually collected the data:**
+
+There are no formal coordinators yet. Right now it is just the two of us.
+
+- **Hifza** built the entire platform — design, code, database, deployment
+- **Maaz** did all the ground work — posted on WhatsApp, Instagram, and family groups asking *"What time is Eid namaz at your nearest masjid?"*, collected every response, contacted mosques directly to confirm timings, and entered every single listing himself through the platform
+
+This is how EidFinder went from zero to 46+ verified listings across 16 areas of Karachi in just a few days — no budget, no team, just two siblings and a mission to make Eid easier for their city.
+
+We are looking for area volunteers to help scale this. If you want to help as a coordinator for your neighbourhood, reach out.
 
 ---
 
 ## The Problem
 
-Every Eid in Karachi — thousands of Muslims struggle to find accurate prayer timings. Information spreads through scattered WhatsApp forwards, last-minute phone calls, and word of mouth. Newcomers, travellers, students away from home, and busy families often miss the prayer or arrive at the wrong time or the wrong place.
+Every Eid in Karachi — thousands of Muslims struggle to find accurate prayer timings. Information spreads through scattered WhatsApp forwards, last-minute phone calls, and word of mouth. Newcomers, travellers, students away from home, and busy families often miss the prayer or arrive at the wrong time.
 
 ## The Solution
 
-A centralized, trustworthy platform. Community volunteers called **Area Coordinators** are assigned to each neighbourhood. They collect, verify, and publish prayer timings 3–4 days before Eid. Every listing is manually reviewed before it goes live. Data is locked 12 hours before Eid to prevent last-minute inconsistencies.
+A centralized, trustworthy platform where community members submit prayer timings and every entry is manually verified before going live. Every listing shows jamaat times, venue type (mosque or open Eidgah), and a direct link to Google Maps.
 
 ---
 
 ## Live Platform
 
-🔗 **[eidnamaztime.live](https://eidnamaztime.live)**
+**[eidnamaztime.live](https://eidnamaztime.live)**
 
 ---
 
 ## Features
 
-### Public
-- 🔍 **Search** — find mosques by name, area, or address
-- 📍 **Near Me** — sort listings by proximity using browser geolocation
-- 🗺️ **Area Filter** — filter by Karachi neighbourhood
-- 🌐 **Urdu / English** — full bilingual support with RTL layout and Nastaliq font
-- 📱 **WhatsApp Share** — share any listing directly to WhatsApp
-- ⚑ **Report** — flag incorrect timings from any card
-- 📲 **PWA** — installable as a home screen app on mobile
+### Finding a Prayer
 
-### Coordinator Dashboard
-- 🔒 **Role-based access** — each coordinator sees only their area
-- ✅ **Approve / Reject** — review and publish submissions
-- ↩ **Undo** — move any decision back to pending
-- ⚑ **Reports Queue** — see and resolve user-reported issues
-- 🔴 **Pending Badge** — live count on nav without logging in
-- 🔒 **Data Lock** — admin toggle to freeze all submissions before Eid
+| Feature | Description |
+|---|---|
+| **Search** | Find by mosque name or area |
+| **Time Filter** | Tap a jamaat time chip to see all mosques with that exact time. Each chip shows the count of mosques before tapping. Multi-select supported |
+| **Area Filter** | Horizontally scrollable pill row. Dynamic — new areas appear automatically as submissions from that area are approved |
+| **Near Me** | Uses browser geolocation to sort listings by proximity. Distance badge shown on each card |
+| **Urdu / English** | Full bilingual support with RTL layout and Noto Nastaliq Urdu font |
+| **WhatsApp Share** | Share any listing in one tap. Message includes name, area, address, and all jamaat times |
+| **Report** | Flag incorrect info inline from any card |
+| **PWA** | Installable as a home screen app on mobile |
 
-### Data Flow
-```
-User submits mosque timing
-        ↓
-Supabase submissions table (status: pending)
-        ↓
-Area Coordinator reviews in the dashboard
-        ↓
-Approved → appears on public listings instantly
-```
+### Submitting a Mosque
+
+| Feature | Description |
+|---|---|
+| **Live duplicate check** | Detects existing listings as you type using word-level matching. Ignores generic words like "Jamia" and "Masjid" — matches on the distinctive name only. Shows the existing verified entry before you submit |
+| **Dynamic area list** | Dropdown auto-populates from approved submissions. A new area added by one user becomes available for all future users once approved |
+| **Custom area** | Type any area not in the list. Routes to admin. Appears in the dropdown automatically once approved |
+| **Multiple jamaats** | Up to 5 jamaat times per mosque |
+
+### Admin Dashboard
+
+| Feature | Description |
+|---|---|
+| **Approve / Reject / Undo** | Full review workflow with coordinator routing |
+| **Edit any listing** | Update name, address, timings, maps link, notes |
+| **Delete** | Two-step confirmation to prevent accidents |
+| **Reports queue** | Dedicated tab showing all user-reported issues with resolve button |
+| **Pending badge** | Live count on nav button, refreshes every 60 seconds |
+| **Data lock** | Toggle to freeze all submissions before Eid |
 
 ---
+
+## How the Data Gets Collected
+
+No scraping. No paid data. Everything is done by hand.
+
+```
+Maaz posts in family and neighbourhood WhatsApp groups
+              ↓
+"What time is Eid namaz at your nearest masjid?"
+              ↓
+People reply with mosque names and times
+              ↓
+Maaz contacts the mosque directly to confirm
+              ↓
+Submits through the platform
+              ↓
+Admin reviews and approves
+              ↓
+Listing goes live on the public site
+```
+
+This is community-powered verification. The same way Karachi has always worked — through people helping people.
+
 ---
 
 ## Tech Stack
@@ -81,8 +125,8 @@ Approved → appears on public listings instantly
 | Language | TypeScript |
 | Styling | Tailwind CSS v4 |
 | Database | Supabase (PostgreSQL) |
-| Auth | Custom token-based coordinator auth |
-| Fonts | Outfit (EN) + Noto Nastaliq Urdu |
+| Auth | Custom token-based coordinator sessions |
+| Fonts | Outfit (English) + Noto Nastaliq Urdu |
 | Deployment | Vercel |
 | Domain | eidnamaztime.live |
 
@@ -91,38 +135,45 @@ Approved → appears on public listings instantly
 ## Getting Started
 
 ### Prerequisites
+
 - Node.js 18+
 - Supabase account (free tier)
 - Vercel account (free tier)
 
-### 1. Clone the repo
+### 1. Clone
+
 ```bash
-git clone https://github.com/hifzazafar17/eid-namaz-time-finder.git
+git clone https://github.com/hifzazafar17/eid-finder.git
 cd eid-finder
 npm install
 ```
 
-### 2. Set up Supabase
+### 2. Supabase
 
-Create a new project at [supabase.com](https://supabase.com), then run the full SQL schema from `docs/schema.sql` in the SQL Editor.
+Create a project at [supabase.com](https://supabase.com) then run `docs/schema.sql` in the SQL Editor.
 
 ### 3. Environment variables
 
-Create `.env.local` in the project root:
+Create `.env.local`:
+
 ```env
-NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
+NEXT_PUBLIC_SUPABASE_URL=your_project_url
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key
 SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
 ```
 
-### 4. Run locally
+### 4. Support config
+
+Open `lib/support.ts` and add your JazzCash/EasyPaisa number.
+
+### 5. Run
+
 ```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000)
+### 6. PWA icons (first time only)
 
-### 5. Generate PWA icons (first time only)
 ```bash
 npm install canvas --save-dev
 node scripts/generate-icons.mjs
@@ -136,26 +187,31 @@ node scripts/generate-icons.mjs
 eid-finder/
 ├── app/
 │   ├── api/
-│   │   ├── submissions/          # GET approved listings, POST new submission
-│   │   ├── reports/              # POST user report
-│   │   ├── settings/             # GET/POST data lock toggle
+│   │   ├── areas/                    # Dynamic area list from submissions
+│   │   ├── submissions/
+│   │   │   ├── route.ts              # Public listings + new submissions
+│   │   │   └── check/route.ts        # Live duplicate detection
+│   │   ├── reports/                  # User-submitted reports
+│   │   ├── settings/                 # Data lock toggle
 │   │   └── coordinator/
-│   │       ├── login/            # POST coordinator login
-│   │       ├── queue/            # GET pending/approved/rejected queue
-│   │       ├── approve/          # POST approve submission
-│   │       ├── reject/           # POST reject submission
-│   │       ├── undo/             # POST undo decision
-│   │       ├── reports/          # GET/POST reports queue
-│   │       └── pending-count/    # GET live pending count for badge
-│   ├── dashboard/                # Coordinator dashboard page
-│   ├── submit/                   # Public submission form page
+│   │       ├── login/
+│   │       ├── queue/
+│   │       ├── approve/
+│   │       ├── reject/
+│   │       ├── undo/
+│   │       ├── edit/                 # Admin edit + delete
+│   │       ├── reports/              # Reports queue
+│   │       └── pending-count/        # Live badge count
+│   ├── dashboard/
+│   ├── submit/
 │   ├── layout.tsx
-│   ├── page.tsx                  # Public listings home
-│   ├── manifest.ts               # PWA manifest
-│   └── opengraph-image.tsx       # Auto-generated OG image
+│   ├── page.tsx
+│   ├── manifest.ts
+│   └── opengraph-image.tsx
 ├── components/
 │   ├── dashboard/
 │   │   ├── DashStats.tsx
+│   │   ├── EditListingModal.tsx
 │   │   ├── LoginForm.tsx
 │   │   ├── ReportsQueue.tsx
 │   │   └── SubmissionCard.tsx
@@ -166,95 +222,64 @@ eid-finder/
 │   ├── FooterInner.tsx
 │   ├── ListingCard.tsx
 │   ├── Navbar.tsx
-│   └── SubmitForm.tsx
+│   ├── SubmitForm.tsx
+│   ├── SupportModal.tsx
+│   └── TimeFilter.tsx
 ├── lib/
 │   ├── LanguageContext.tsx
 │   ├── supabase.ts
 │   ├── supabase-admin.ts
+│   ├── support.ts
 │   ├── translations.ts
 │   └── types.ts
 ├── public/
+│   ├── icon-192.png
+│   ├── icon-512.png
+│   └── favicon.ico
 ├── scripts/
 │   └── generate-icons.mjs
 └── docs/
-└── schema.sql
-```
-
----
-
-
----
-
-## Coordinator Coverage — Karachi
-
-| Area | Coordinator | Status |
-|---|---|---|
-| DHA | Br. Faisal Ahmed | ✅ Active |
-| Gulshan-e-Iqbal | Sr. Hina Rizvi | ✅ Active |
-| Korangi | Br. Tariq Mehmood | ✅ Active |
-| North Karachi | Br. Omar Siddiqui | ✅ Active |
-| Clifton | Br. Zain ul Abideen | ✅ Active |
-| PECHS | Br. Imran Shaikh | ✅ Active |
-| Orangi | Br. Abdul Samad | ✅ Active |
-| Malir | Br. Kamran Hussain | ✅ Active |
-| Saddar | Br. Zubair Khalid | ✅ Active |
-| Keamari | Br. Nasir Hussain | ✅ Active |
-| Gulistan-e-Johar | Sr. Asma Khan | ✅ Active |
-| Landhi | Br. Aqeel Ansari | ✅ Active |
-| Lyari | Br. Rashid Baloch | ✅ Active |
-
----
-
-## Deployment
-
-Auto-deploys to Vercel on every push to `main`.
-```bash
-git add .
-git commit -m "your message"
-git push
+    └── schema.sql
 ```
 
 ---
 
 ## Roadmap
 
-- [ ] Multi-city support (Lahore, Islamabad)
-- [ ] Supabase Realtime — new listings appear without page refresh
-- [ ] Coordinator WhatsApp notifications
+- [ ] Area volunteer system — onboard coordinators per neighbourhood
+- [ ] Multi-city — Lahore, Islamabad
+- [ ] Supabase Realtime — listings update without refresh
+- [ ] Coordinator WhatsApp notifications on new submissions
 - [ ] Eid al-Adha mode
-- [ ] Admin analytics dashboard
+- [ ] Admin analytics — coverage gaps by area
+- [ ] bcrypt password hashing for coordinator accounts
 
 ---
 
 ## Support the Project
 
-EidFinder is free and always will be. If it helped you find your prayer,
-consider a small sadaqah to keep it running and help expand to more cities.
+EidFinder is completely free and will always remain free.
 
-☕ [ko-fi.com/eidnamaztime](https://ko-fi.com/eidnamaztime)
+If it helped you find your Eid prayer, consider a small **Sadaqah Jariyah** to keep it running and help expand to more cities.
 
----
-
-## The Idea
-
-This project was born from a conversation with my brother,
-**Muhammad Maaz**, who noticed that people in Karachi struggled
-every Eid to find accurate prayer timings. He said someone should
-build a platform for this. I said *"okay, watch me"* — and shipped
-it in one day.
-
-For him, and for every Muslim who's ever missed Eid prayer
-because they couldn't find the time. 🤲
+Tap **"Support this project"** in the footer — JazzCash and EasyPaisa are available directly. No account needed.
 
 ---
 
-## Built By
+## The People Behind It
 
-**Hifza Zafar** — Agentic AI Engineer & Solopreneur, Karachi
+**Hifza Zafar** — built the platform. Agentic AI Engineer and solopreneur, Karachi. Building in public.
 
-Built in public as part of a commitment to shipping real products that serve the community.
+**Muhammad Maaz** — the idea and all the data. Spent days reaching out across WhatsApp groups, family networks, and Instagram to collect and verify every single mosque timing on this platform. EidFinder works because of his effort.
+
+> *"He said someone should build this. I said okay, watch me."*
+
+---
+
+## Connect
 
 - 𝕏 [@HifBuildAIAgent](https://x.com/HifBuildAIAgent)
+
 - LinkedIn [Hifza Zafar](https://linkedin.com/in/hifzazafar)
 
 ---
@@ -266,4 +291,5 @@ MIT — free to fork and adapt for other cities and communities.
 ---
 
 > *Small in technical complexity. Deeply meaningful in impact.*
-> *Digital Khidmah for the Ummah.* 🕌
+>
+> *Digital Khidmah — built for the Ummah, by the Ummah.* 🕌
